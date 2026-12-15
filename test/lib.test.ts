@@ -21,6 +21,7 @@ import {
   pidAlive,
   readKey,
   readSettings,
+  readSettingsFile,
   thoughtUnits,
 } from "../lib"
 
@@ -63,6 +64,21 @@ describe("settings", () => {
     expect(good.settings.answerNowUrl).toBe("http://127.0.0.1:8093")
     expect(good.settings.thinkingLoop).toBe("answer_now")
   })
+  test("settings file: read, missing, or broken", () => {
+    const dir = mkdtempSync(join(tmpdir(), "exit-guard-"))
+    try {
+      const file = join(dir, "settings.json")
+      expect(readSettingsFile(file)).toEqual({ options: {}, problems: [] })
+      writeFileSync(file, '\uFEFF{ "timeoutSeconds": 5 }')
+      expect(readSettingsFile(file)).toEqual({ options: { timeoutSeconds: 5 }, problems: [] })
+      for (const broken of ["{ timeoutSeconds: 5", "[1]", "null"]) {
+        writeFileSync(file, broken)
+        expect(readSettingsFile(file)).toMatchObject({ options: {}, problems: [expect.any(String)] })
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
   test("key file: first line, or empty when it is missing", () => {
     const dir = mkdtempSync(join(tmpdir(), "exit-guard-"))
     try {
@@ -99,7 +115,7 @@ describe("shell results", () => {
     expect(e.result.output.output).toBe("a\nb\n[exit code: 0]")
   })
   test("says so when there was no output", () => {
-    for (const empty of ["", "\n", "(no output)"]) {
+    for (const empty of ["", "\n", "(no output)", "(no output, exit code 1)"]) {
       const e = call("false", empty, 1)
       expect(afterTool(e)).toEqual({ kind: "failed" })
       expect(text(e)).toBe("(no output, exit code 1)")

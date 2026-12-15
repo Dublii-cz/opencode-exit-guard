@@ -61,7 +61,7 @@ function fakeModel(steps: Step[]) {
   return { seen, server, url: `http://127.0.0.1:${server.port}` }
 }
 
-async function run(steps: Step[], env: Record<string, string> = {}) {
+async function run(steps: Step[], env: Record<string, string> = {}, settings?: object) {
   const root = mkdtempSync(join(tmpdir(), "exit-guard-"))
   const model = fakeModel(steps)
   try {
@@ -71,6 +71,7 @@ async function run(steps: Step[], env: Record<string, string> = {}) {
     mkdirSync(plugin, { recursive: true })
     mkdirSync(work)
     for (const f of ["index.ts", "lib.ts", "package.json"]) cpSync(resolve(import.meta.dir, "..", f), join(plugin, f))
+    if (settings) writeFileSync(join(plugin, "settings.json"), JSON.stringify(settings))
     writeFileSync(
       join(home, ".config", "opencode", "opencode.json"),
       JSON.stringify({
@@ -148,11 +149,12 @@ async function check(name: string, body: () => Promise<[unknown, string][]>) {
 const show = (x: unknown) => JSON.stringify(x)?.slice(0, 600)
 
 await check("exit codes are added, and the 3rd run of a failing command is blocked", async () => {
-  const r = await run([shell("echo hi"), shell("false"), shell("false"), shell("false")])
+  const r = await run([shell("echo hi"), shell("false"), shell("false"), shell("false"), shell("true")])
   return [
     [r.results[0] === "hi\n[exit code: 0]", `1st result: ${show(r.results[0])}`],
     [r.results[1] === "(no output, exit code 1)", `2nd result: ${show(r.results[1])}`],
     [r.results[3]?.includes("already failed 2 times"), `4th result: ${show(r.results[3])}`],
+    [r.results[4] === "(no output, exit code 0)", `5th result: ${show(r.results[4])}`],
   ]
 })
 
@@ -192,6 +194,11 @@ await check("a background job outlives the limit, and cannot be started twice", 
     [ticks === 8, `the job got to ${ticks} of 8`],
     [r.results[1]?.includes("already running in the background"), `2nd launch: ${show(r.results[1])}`],
   ]
+})
+
+await check("settings.json next to the plugin is used", async () => {
+  const r = await run([shell("sleep 6")], {}, { timeoutSeconds: 2 })
+  return [[r.results[0]?.startsWith("TIMED OUT after 2 s"), `result: ${show(r.results[0])}`]]
 })
 
 const loop: Step = { think: "Let me make the call. OK. Going. Sending. Final. " }

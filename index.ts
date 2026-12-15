@@ -4,6 +4,7 @@ import { Plugin } from "@opencode/plugin"
 import { appendFileSync, mkdirSync, statSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import {
   AttemptTracker,
   BackgroundJobs,
@@ -21,6 +22,7 @@ import {
   pidAlive,
   readKey,
   readSettings,
+  readSettingsFile,
   type Loop,
 } from "./lib"
 
@@ -29,7 +31,8 @@ const LOG_LIMIT = 1_000_000 // bytes; the log starts again when it gets bigger
 export default Plugin.define({
   id: "exit-guard",
   async setup(ctx: any) {
-    const { settings, problems } = readSettings(ctx.options, process.env)
+    const file = readSettingsFile(join(dirname(fileURLToPath(import.meta.url)), "settings.json"))
+    const { settings, problems } = readSettings({ ...file.options, ...ctx.options }, process.env)
     const logFile = settings.logFile || join(homedir(), ".local", "share", "opencode", "exit-guard.log")
     const log = (line: string) => {
       try {
@@ -38,7 +41,7 @@ export default Plugin.define({
         appendFileSync(logFile, `${new Date().toISOString()} ${line}\n`)
       } catch {} // a log that cannot be written must not break the session
     }
-    for (const p of problems) log(`settings: ${p}`)
+    for (const p of [...file.problems, ...problems]) log(`settings: ${p}`)
 
     const attempts = new AttemptTracker()
     const jobs = new BackgroundJobs(pidAlive)

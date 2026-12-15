@@ -25,4 +25,7 @@ still look the same.
 - **Testing in isolation:** OpenCode finds `~/.opencode` by walking up from the working folder, even with a
   different home folder. Without `OPENCODE_DISABLE_PROJECT_CONFIG=1` an installed copy of the plugin loads too,
   and the test proves nothing.
+- A copy in the plugin folder wins over an entry in `opencode.json`, and the entry's options are ignored.
+- OpenCode's own wording changes between versions (`(no output, exit code 0)` is new in 2.5). Compare with a run
+  without the plugin before blaming the plugin.
 - The plugin can be loaded several times in one process, once per project folder.

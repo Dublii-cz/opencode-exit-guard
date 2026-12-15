@@ -15,14 +15,16 @@ your model.
 
 | Problem | What the model sees, or what happens |
 |---|---|
-| A command prints nothing | `(no output, exit code 0)` |
-| It is unclear whether a command worked | Every result ends with `[exit code: N]` |
+| It is unclear whether a command worked | Every result ends with `[exit code: N]`, or says `(no output, exit code N)` |
 | `curl` prints an error page but exits with 0 | A note that the request failed |
 | A command runs for too long | It is stopped after 60 s: `TIMED OUT after 60 s and was stopped. Run long jobs with background: true.` |
 | The same command already failed twice | The next run needs your permission, otherwise it is blocked |
 | The same background job is started twice | Same: your permission, otherwise it is blocked |
 | 3 blocked calls in a row | The session is stopped |
 | The model's *thinking* repeats itself | Written to a log. Can also stop the session ([see below](#thinking-loops)) |
+
+OpenCode 2.5 already reports the exit code itself when a command fails or prints nothing. There, the plugin only
+adds it to the remaining results and makes the wording the same everywhere.
 
 Editing a file or running the command successfully resets the failure count, so the normal "run the tests,
 fix, run the tests" cycle is not blocked. Background jobs are never stopped by the time limit.
@@ -47,18 +49,22 @@ If nobody is there to answer, as in `opencode run`, the command is blocked.
 
 ## Settings
 
-The defaults work without any setup. To change them, set environment variables. Or clone the plugin somewhere
-*outside* the plugin folder and list it in `opencode.json`:
+The defaults work without any setup. To change them, put a `settings.json` in the plugin's folder and restart
+OpenCode. Git ignores the file, so updating with `git pull` keeps it.
 
 ```json
 {
-  "plugins": [
-    { "package": "/path/to/opencode-exit-guard", "options": { "timeoutSeconds": 120 } }
-  ]
+  "timeoutSeconds": 120,
+  "maxAttempts": 3
 }
 ```
 
-| Option | Environment variable | Default | Meaning |
+Environment variables work too, and win over the file.
+
+Do not also list the plugin under `plugins` in `opencode.json`: the options given there would be
+ignored.
+
+| Setting | Environment variable | Default | Meaning |
 |---|---|---|---|
 | `timeoutSeconds` | `EXIT_GUARD_TIMEOUT_SECONDS` | `60` | Time limit for foreground commands. `0` = off |
 | `maxAttempts` | `EXIT_GUARD_MAX_ATTEMPTS` | `2` | Failures of one command before it needs permission. `0` = off |

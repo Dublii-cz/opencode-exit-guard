@@ -48,7 +48,7 @@ const ENV: Record<keyof Settings, string> = {
 }
 
 /**
- * Settings from the plugin's `options` in opencode.json, then from environment variables (which win).
+ * Settings from options (settings.json or opencode.json), then from environment variables (which win).
  * An invalid value is ignored and reported in `problems`, so a typo never switches the guard off silently.
  */
 export function readSettings(
@@ -81,6 +81,21 @@ export function readSettings(
     settings.thinkingLoop = "log"
   }
   return { settings, problems }
+}
+
+/** Reads settings.json next to the plugin, if there is one. */
+export function readSettingsFile(file: string): { options: Record<string, unknown>; problems: string[] } {
+  let text: string
+  try {
+    text = readFileSync(file, "utf8")
+  } catch {
+    return { options: {}, problems: [] } // no file: nothing to change
+  }
+  try {
+    const options = JSON.parse(text.replace(/^\uFEFF/, "")) // Windows editors can add a byte order mark
+    if (options && typeof options === "object" && !Array.isArray(options)) return { options, problems: [] }
+  } catch {}
+  return { options: {}, problems: [`${file} is not a JSON object: ignored`] }
 }
 
 /** First line of a key file, read on every use so a changed key needs no restart. */
@@ -139,6 +154,8 @@ export type Outcome = {
 }
 
 const EXIT_PART = /^Exit code: -?\d+\s*$/
+// OpenCode's own words for "nothing was printed": "(no output)", and since 2.5 "(no output, exit code 0)"
+const NO_OUTPUT = /^(\(no output(, exit code -?\d+)?\))?$/
 const ERROR_NOTE = "[exit code: none — tool error, the command did not complete]"
 
 /**
@@ -194,7 +211,7 @@ export function afterTool(e: any, timeoutSeconds: number = DEFAULTS.timeoutSecon
   const body = first.replace(/\s+$/, "")
   const curlError = exit === 0 && isCurlHttpError(String(e.input?.command ?? ""), body)
   const text =
-    body === "" || body === "(no output)"
+    NO_OUTPUT.test(body)
       ? `(no output, exit code ${exit})`
       : `${body}\n[exit code: ${exit}]${curlError ? `\n${CURL_NOTE}` : ""}`
 
