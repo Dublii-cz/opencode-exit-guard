@@ -3,10 +3,13 @@
 An [OpenCode](https://opencode.ai) v2 plugin that stops agents from looping on shell commands that are
 silent, failing or hanging.
 
-I run a local model (Qwen4-35B-A3B) as a coding agent on my own PC. It kept getting stuck in the same few
+I run local models as coding agents on my own PC. A fine-tuned Qwen3.8-27B kept getting stuck in the same few
 ways: a command printed nothing, so it ran it again. A command failed, so it ran it again. A command never
 finished, so it waited. This plugin makes each of those cases clear to the model, and steps in when it
 repeats itself anyway.
+
+I have since moved to Qwen4-35B-A3B, which rarely repeats commands. So how much the plugin helps depends on
+your model.
 
 ## What it does
 
@@ -76,10 +79,11 @@ distinct, twice in a row, it counts as a loop. Then, depending on `thinkingLoop`
 - `answer_now` tells the server to end the thinking, so the model goes on to its answer. This works only with
   the Basalt server, through its `POST /v1/answer_now`.
 
-**How far to trust it:** I set the limits using 81 recorded thinking blocks from one model. Normal thinking
-never went below 65% distinct, and the 3 real loops were between 18% and 38%. It has not caught a loop in my
-daily use yet, only in tests. That is why the default is to log. Try it with your model before you turn on
-`interrupt`.
+**How far to trust it:** this part came from Qwen4-35B-A3B, which got stuck like this 3 times in one evening.
+I ran the detector over all 1,189 thinking blocks I have recorded, 579 of them long enough to judge. It finds
+those 3 loops and raises no false alarms. But it was close: one normal block, full of links, dropped to 45%
+for a moment. It has not caught a loop live yet, because none has happened since I added it. That is why the
+default is to log. Try it with your model before you turn on `interrupt`.
 
 ## Limits
 

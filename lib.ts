@@ -337,9 +337,9 @@ export const interruptedText = `Too many blocked calls in a row: the session is 
 // calls cannot see it. This one reads the thinking as it streams and measures how many of the last
 // sentences are distinct.
 //
-// Tuned on 81 recorded thinking blocks from one model (Qwen4-35B-A3B): normal thinking never went below
-// 0.65 distinct, and the 3 real loops reached 0.18 to 0.38. Going round in circles in full, different
-// sentences is NOT caught.
+// Checked on 1,189 recorded thinking blocks (579 long enough to judge, nearly all from Qwen4-35B-A3B): it
+// finds the 3 real loops and nothing else. One normal block, full of links, touched 0.45 once, so
+// LOOP_CONFIRM matters. Going round in circles in full, different sentences is NOT caught.
 export const LOOP_WINDOW = 40 // sentences looked at
 export const LOOP_MAX_DISTINCT = 0.45 // a loop when at most this share of them is distinct
 export const LOOP_CONFIRM = 2 // ... on this many checks in a row
