@@ -1,0 +1,16 @@
+{
+  "name": "opencode-exit-guard",
+  "version": "0.1.0",
+  "description": "OpenCode v2 plugin that stops agents looping on silent, failing or hanging shell commands.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "repository": "github:Dublii-cz/opencode-exit-guard",
+  "main": "./index.ts",
+  "exports": { ".": "./index.ts" },
+  "scripts": {
+    "test": "bun test",
+    "test:opencode": "bun test/opencode.ts"
+  },
+  "keywords": ["opencode", "opencode-plugin", "agent", "loop-detection", "local-llm"]
+}
